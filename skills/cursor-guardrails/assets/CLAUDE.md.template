@@ -1,0 +1,23 @@
+# Project: <name>
+
+## Commands
+- Build: <command>
+- Lint: <command>
+- Test: <command>
+
+## Conventions
+- <language/style conventions, e.g. TypeScript strict mode, no default exports>
+- <commit format>
+- <directory layout notes>
+
+## Safety
+- Never commit or log secrets, credentials, tokens, or connection strings.
+- Treat all client data as confidential; do not send it to third parties or
+  write it to logs/telemetry.
+- Prefer least privilege for any IAM, M365, or AD change.
+- Destructive or irreversible operations require explicit confirmation.
+- Scripts must be safe-by-default and idempotent where possible.
+
+> Note: this file is guidance, not enforcement. Hard limits are enforced by the
+> PreToolUse hooks in `.claude/hooks/` and the permission rules in
+> `.claude/settings.json`.
