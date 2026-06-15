@@ -25,7 +25,20 @@ jobs:
           for f in skills/cursor-guardrails/assets/hooks/*.sh; do bash -n "$f"; done
 
       - name: Validate JSON templates
-        run: jq empty skills/cursor-guardrails/assets/settings.json.template
+        run: |
+          jq empty skills/cursor-guardrails/assets/settings.json.template
+          jq empty skills/cursor-guardrails/assets/settings.windows.json.template
+
+      - name: PowerShell syntax check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem skills -Recurse -Filter *.ps1 | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { Write-Error "Parse errors in $($_.FullName)"; exit 1 }
+            Write-Host "OK: $($_.Name)"
+          }
 
       - name: Check skill frontmatter
         run: |

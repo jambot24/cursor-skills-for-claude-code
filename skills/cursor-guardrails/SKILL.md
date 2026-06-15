@@ -37,31 +37,48 @@ filling in real build/lint/test commands and conventions. If one exists, audit
 it and append a "Safety" section rather than overwriting.
 
 ### 2. Permissions
-Merge `assets/settings.json.template` into `.claude/settings.json` (project) or
-`~/.claude/settings.json` (personal). The template:
-- allows safe read/inspect commands (`git diff`, `git status`, lint, tests)
-- routes anything destructive to `ask`
-- denies reads/writes of secrets (`.env`, key material)
+Merge the settings template for the target platform into `.claude/settings.json`
+(project) or the personal settings file. Both templates:
+- allow safe read/inspect commands (`git diff`, `git status`, lint, tests)
+- route anything destructive to `ask`
+- deny reads/writes of secrets (`.env`, key material)
+
+- macOS / Linux: `assets/settings.json.template` (wires the `.sh` hooks)
+- Windows: `assets/settings.windows.json.template` (wires the `.ps1` hooks)
 
 ### 3. Enforcement hooks
-Copy `assets/hooks/` into `.claude/hooks/` and register them in
-`settings.json` (the template already wires them). Make the scripts executable:
+Copy the matching hook scripts from `assets/hooks/` into `.claude/hooks/`. Both
+hooks read the tool call as JSON on stdin and emit a `deny` decision when a
+denied pattern matches; the settings template already registers them.
 
-```bash
-chmod +x .claude/hooks/*.sh
-```
-
+**macOS / Linux** (bash, requires `jq` - verify with `jq --version`):
 - `block-dangerous-bash.sh` - PreToolUse on `Bash`; denies destructive or
   exfiltration patterns.
 - `guard-sensitive-writes.sh` - PreToolUse on `Write|Edit`; denies writes to
   `.env`, credential files, and paths outside the project.
 
-Both require `jq`. Verify with `jq --version`.
+Make them executable:
+
+```bash
+chmod +x .claude/hooks/*.sh
+```
+
+**Windows** (PowerShell, no `jq` or Git Bash required):
+- `block-dangerous-bash.ps1` - same Bash denylist plus Windows/PowerShell
+  patterns (`Remove-Item -Recurse -Force`, `rd /s`, `del /f /s /q`, `format`,
+  `irm|iex` download-and-execute).
+- `guard-sensitive-writes.ps1` - same secret-file and project-root checks.
+
+No execute bit is needed on Windows; the settings template invokes them via
+`powershell -ExecutionPolicy Bypass -File`.
+
+Pick one platform's pair of hooks per machine. The scripts are independent, so a
+mixed team can commit all four and each settings file references only its own.
 
 ### 4. Verify
 After install, confirm the hooks fire by asking Claude Code to attempt a denied
-action (e.g. `rm -rf` on a scratch path) and checking that it is blocked with
-the hook's reason.
+action (e.g. `rm -rf` on a scratch path, or `Remove-Item -Recurse -Force` on
+Windows) and checking that it is blocked with the hook's reason.
 
 ## How the hook block contract works
 A PreToolUse hook reads the tool call as JSON on stdin and blocks by printing:

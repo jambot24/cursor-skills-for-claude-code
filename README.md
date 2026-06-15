@@ -19,7 +19,10 @@ bundles config templates and `PreToolUse` hook scripts.
 ## Requirements
 
 - Claude Code (any recent version)
-- `jq` — required only by the Cursor Guardrails hook scripts
+- For the Cursor Guardrails hooks only:
+  - macOS / Linux: `jq` (used by the `.sh` hooks)
+  - Windows: nothing extra — the `.ps1` hooks use built-in PowerShell, no `jq`
+    or Git Bash required
 
 ## Install
 
@@ -44,17 +47,19 @@ let it trigger automatically when its description matches the task.
 
 ### Guardrails: extra step
 
-When `cursor-guardrails` installs its templates into a repo's `.claude/`
-directory, make the hook scripts executable:
+`cursor-guardrails` ships hooks for both platforms. Use the settings template
+that matches the machine: `settings.json.template` (macOS/Linux, `.sh` hooks) or
+`settings.windows.json.template` (Windows, `.ps1` hooks). On macOS/Linux, make
+the bash hooks executable after copying them into `.claude/hooks/`:
 
 ```bash
 chmod +x .claude/hooks/*.sh
 ```
 
-The denylist patterns and the permission allowlist are intentionally
-conservative defaults. **Tune them per repo before relying on them** — the
-permission allowlist in `settings.json` is the primary control; the hooks are a
-backstop, not a guarantee.
+Windows needs no execute bit. The denylist patterns and the permission allowlist
+are intentionally conservative defaults. **Tune them per repo before relying on
+them** — the permission allowlist in `settings.json` is the primary control; the
+hooks are a backstop, not a guarantee.
 
 ## What this intentionally does NOT replicate
 
@@ -79,10 +84,13 @@ infrastructure that cannot be expressed as a skill:
 │       ├── SKILL.md
 │       └── assets/
 │           ├── CLAUDE.md.template
-│           ├── settings.json.template
+│           ├── settings.json.template          # macOS/Linux (.sh hooks)
+│           ├── settings.windows.json.template  # Windows (.ps1 hooks)
 │           └── hooks/
 │               ├── block-dangerous-bash.sh
-│               └── guard-sensitive-writes.sh
+│               ├── block-dangerous-bash.ps1
+│               ├── guard-sensitive-writes.sh
+│               └── guard-sensitive-writes.ps1
 ├── install.sh
 ├── .github/workflows/ci.yml
 └── ...
